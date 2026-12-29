@@ -103,13 +103,42 @@ class MainActivity : Activity() {
             else { targetIp = ip.text.toString().trim(); targetPort = p; toast("OSC target saved."); showShell("OSC") }
         })
         content.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(12)) })
-        content.addView(text("CHATBOX MESSAGE", 17f, cyan))
-        val message = input("Type a message for your VRChat chatbox")
-        content.addView(message)
-        content.addView(button("Send chatbox message") {
-            sendOsc("/chatbox/input", message.text.toString(), true)
-        })
-        content.addView(text("FLOAT PARAMETER", 17f, cyan))
+        content.addView(text("PERMANENT CHATBOX", 17f, cyan))
+val message = input("Type your VRChat chatbox message")
+content.addView(message)
+
+val handler = android.os.Handler(android.os.Looper.getMainLooper())
+var running = false
+
+val status = text("Chatbox: OFF", 14f, Color.LTGRAY)
+content.addView(status)
+
+val refresh = object : Runnable {
+    override fun run() {
+        if (!running) return
+        sendOsc("/chatbox/input", message.text.toString(), true)
+        handler.postDelayed(this, 3000)
+    }
+}
+
+content.addView(button("START PERMANENT CHATBOX") {
+    if (message.text.isNotBlank() && !running) {
+        running = true
+        status.text = "Chatbox: ACTIVE"
+        refresh.run()
+    } else if (message.text.isBlank()) {
+        toast("Enter a message first.")
+    }
+})
+
+content.addView(button("STOP CHATBOX") {
+    running = false
+    handler.removeCallbacks(refresh)
+    sendOsc("/chatbox/input", "", true)
+    status.text = "Chatbox: OFF"
+})
+
+content.addView(text("FLOAT PARAMETER", 17f, cyan))
         val param = input("Parameter name (e.g. Mood)")
         content.addView(param)
         val valueLabel = text("Value: 0.50")
